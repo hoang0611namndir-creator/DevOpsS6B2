@@ -1,0 +1,41 @@
+services:
+  # Same database as Bài 1 (image, banking_db, port and data volume are unchanged)
+  core-db:
+    image: postgres:16-alpine
+    container_name: core-db
+    environment:
+      POSTGRES_DB: banking_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - core-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d banking_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Renamed from "banking-app" (Bài 1)
+  account-service:
+    build: ./account-service
+    image: account-service:latest
+    container_name: account-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://core-db:5432/banking_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    ports:
+      - "8080:8080"
+    depends_on:
+      core-db:
+        condition: service_healthy
+
+volumes:
+  core-db-data:
+    # Reuse the data volume created by Bài 1 (compose project "banking-b1"),
+    # so account-service works on the SAME banking_db that Bài 1 initialised.
+    # Run Bài 1 once first (or: docker volume create banking-b1_core-db-data).
+    external: true
+    name: banking-b1_core-db-data
